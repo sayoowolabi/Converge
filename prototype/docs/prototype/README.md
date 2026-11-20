@@ -18,6 +18,7 @@ Other commands:
 | --- | --- |
 | `corepack pnpm build` | Type-checks (`tsc --noEmit`) and builds to `dist/` |
 | `corepack pnpm exec playwright install chromium` | One-off browser download for the tests (about 125 MB) |
+| `corepack pnpm test:unit` | Vitest unit tests for the domain guards in `src/domain/rules.ts`, named after the state-table codes (D-052) |
 | `corepack pnpm test:e2e` | 31 Playwright tests: the three journeys, the blocked rules, the analytics dashboards, and axe WCAG 2.1 AA scans at 360px and 1280px |
 
 If you'd rather type plain `pnpm`, run `corepack enable pnpm` once from an **administrator** terminal (DECISIONS D-001).
@@ -151,7 +152,8 @@ The history behind these dashboards is **synthetic and seeded** (D-045).
 - Promo codes always show "None"; the booking fee is "Included" (D-012).
 
 **Testing:**
-- Playwright tests cover each journey and the blocked rules through the UI. They don't cover every transition in the state tables (NFR 28, D-021). `src/domain/rules.ts` is pure, so it's ready for unit tests.
+- Playwright tests cover each journey and the blocked rules through the UI. They don't cover every transition in the state tables (NFR 28, D-021).
+- Vitest unit tests cover every guard in `src/domain/rules.ts`, with fixed timestamps, including the ADR 006 edge cases (touching bookings, the last ticket, a hold ending exactly now) (D-052).
 - Tests run on Chromium only. 
 
 **Data:**
