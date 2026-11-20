@@ -7,19 +7,19 @@ import { Icon } from "./Icon";
 export const ROLE_LABEL: Record<Role, string> = {
   attendee: "Attendee",
   organiser: "Organiser",
-  venue_operator: "Venue operator",
+  venueOperator: "Venue operator",
 };
 
 export const ROLE_HOME: Record<Role, string> = {
   attendee: "/",
   organiser: "/organiser",
-  venue_operator: "/venue",
+  venueOperator: "/venue",
 };
 
 const ROLE_HINT: Record<Role, string> = {
   attendee: "Find events and buy tickets",
   organiser: "Book venues and run events",
-  venue_operator: "Manage listings and requests",
+  venueOperator: "Manage listings and requests",
 };
 
 /** Tabs per role view (FR 4, DECISIONS D-009). NavLink sets aria-current="page". */
@@ -35,7 +35,7 @@ const TABS: Record<Role, { to: string; label: string; end?: boolean }[]> = {
     { to: "/organiser/events", label: "My events" },
     { to: "/organiser/analytics", label: "Analytics" },
   ],
-  venue_operator: [
+  venueOperator: [
     { to: "/venue", label: "Requests", end: true },
     { to: "/venue/listings", label: "My venues" },
     { to: "/venue/analytics", label: "Analytics" },

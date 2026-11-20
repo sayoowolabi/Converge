@@ -10,7 +10,15 @@
  * Europe/Dublin (NFR 32).
  */
 
-export type Role = "attendee" | "organiser" | "venue_operator";
+/**
+ * Application roles, as the AppRole enumeration in the class diagram. A user
+ * may hold several (FR 4). "Guest" isn't an AppRole: it's someone not signed
+ * in (see domain/permissions.ts).
+ */
+export type AppRole = "attendee" | "organiser" | "venueOperator" | "admin";
+
+/** Role views the prototype offers. There are no admin screens (FR 72–FR 75 not built). */
+export type Role = Exclude<AppRole, "admin">;
 
 export type BookingStatus =
   | "Pending"

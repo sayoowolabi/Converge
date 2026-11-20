@@ -24,7 +24,7 @@ export function HostLanding() {
       points: ["Venue search with transport access", "Clear deposits and package prices", "Events and tickets from a confirmed booking"],
     },
     {
-      role: "venue_operator",
+      role: "venueOperator",
       eyebrow: "Venues",
       title: "Fill your quiet nights.",
       body: "List your space with packages and availability. See every request next to anything it would clash with, and approve or decline in one place.",

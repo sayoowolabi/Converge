@@ -16,7 +16,7 @@ export const BlockedNotice = forwardRef<
       </span>
       <div>
         <p className="blocked-title">
-          {/^([A-Z]{2}\d|FR \d+)$/.test(code) ?<span className="rule-code">{code}</span> : null}
+          {/^([A-Z]{2}\d|FR \d+|RBAC)$/.test(code) ?<span className="rule-code">{code}</span> : null}
           {title}
         </p>
         <div className="blocked-body">{children}</div>

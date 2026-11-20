@@ -287,7 +287,7 @@ export function createSeed(): Db {
         id: "u-aoife",
         name: "Aoife Kelly",
         initials: "AK",
-        roles: ["attendee", "organiser", "venue_operator"],
+        roles: ["attendee", "organiser", "venueOperator"],
         organisation: "Liberties Supper Society",
         interests: ["Trad & folk", "Food & drink"],
       },

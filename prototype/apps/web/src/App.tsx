@@ -39,7 +39,7 @@ function useRouteFocus() {
 }
 
 const organiser = (el: ReactElement) => <RoleGate role="organiser">{el}</RoleGate>;
-const operator = (el: ReactElement) => <RoleGate role="venue_operator">{el}</RoleGate>;
+const operator = (el: ReactElement) => <RoleGate role="venueOperator">{el}</RoleGate>;
 
 export default function App() {
   useRouteFocus();

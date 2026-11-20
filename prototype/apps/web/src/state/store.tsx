@@ -2,13 +2,16 @@
  * In-memory store for the prototype (DECISIONS D-004).
  *
  * One context holds the mock database, the current role view and the toast
- * queue. Every action checks a guard in domain/rules.ts first; on refusal the
- * state is left untouched and the reason is returned for the UI to show.
+ * queue. Every action first checks permission with can() from
+ * domain/permissions.ts (ADR 008, D-053), then the guard in domain/rules.ts.
+ * On refusal the state is left untouched and the reason is returned for the
+ * UI to show.
  * Everything resets on reload or via "Reset demo".
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createSeed, DEMO_USER_ID } from "../data/seed";
 import { DEMO_NOW, formatDay, newId, randomToken } from "../domain/format";
+import { can, type Action, type PermissionContext } from "../domain/permissions";
 import {
   canApprove,
   canConfirm,
@@ -75,11 +78,14 @@ interface Actions {
   createEventFromBooking(bookingId: string | undefined): Result;
   updateEvent(eventId: string, patch: EventPatch): Result;
   addTicketType(eventId: string, input: TicketTypeInput & { description: string }): Result;
-  removeTicketType(ticketTypeId: string): void;
+  removeTicketType(ticketTypeId: string): Result;
   publishEvent(eventId: string): Result;
   addPost(eventId: string, body: string, parentId?: string): Result;
-  deletePost(postId: string): void;
-  setAttendeeStatus(eventId: string, patch: Partial<Pick<AttendeeStatus, "attendingAlone" | "openToMessages">>): void;
+  deletePost(postId: string): Result;
+  setAttendeeStatus(
+    eventId: string,
+    patch: Partial<Pick<AttendeeStatus, "attendingAlone" | "openToMessages">>,
+  ): Result;
 }
 
 export interface Store extends Actions {
@@ -107,10 +113,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const dbRef = useRef(db);
   dbRef.current = db;
+  // Actions read the role through a ref so a permission check right after setRole sees the new view.
+  const roleRef = useRef(role);
 
   const actions = useMemo<Actions>(() => {
     const userId = DEMO_USER_ID;
     const get = () => dbRef.current;
+    /** RBAC first (ADR 008): the role decides the row, ownership is checked against the user. */
+    const allowed = (action: Action, ctx?: Omit<PermissionContext, "userId">) =>
+      can(roleRef.current, action, ctx && { userId, ...ctx });
     const commit = (next: Db) => {
       dbRef.current = next;
       setDb(next);
@@ -156,10 +167,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     return {
       setRole(next) {
+        roleRef.current = next;
         setRoleState(next);
       },
       resetDemo() {
         commit(createSeed());
+        roleRef.current = "attendee";
         setRoleState("attendee");
         toast("Demo data reset.");
       },
@@ -192,6 +205,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const s = get();
         const event = s.events.find((e) => e.id === eventId);
         if (!event) return { ok: false, code: "404", title: "Event not found", reason: "This event no longer exists." };
+        const permitted = allowed("ticket.purchase");
+        if (!permitted.ok) return permitted;
         const lines = s.ticketTypes
           .filter((tt) => tt.eventId === eventId)
           .map((ticketType) => ({ ticketType, quantity: quantities[ticketType.id] ?? 0 }))
@@ -246,6 +261,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const s = get();
         const order = s.orders.find((o) => o.id === orderId);
         if (!order) return { ok: false, code: "404", title: "Order not found", reason: "This order no longer exists." };
+        const permitted = allowed("ticket.purchase");
+        if (!permitted.ok) return permitted;
         const check = canPay(order, Date.now());
         if (!check.ok) {
           if (check.code === "TT3") commit(releaseInto(s, orderId));
@@ -287,6 +304,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const s = get();
         const venue = s.venues.find((v) => v.id === input.venueId);
         if (!venue) return { ok: false, code: "404", title: "Venue not found", reason: "" };
+        const permitted = allowed("booking.request");
+        if (!permitted.ok) return permitted;
         const check = canRequestBooking({ venue, ...input }, s.bookings);
         if (!check.ok) return check;
         const pkg = venue.packages.find((p) => p.id === input.packageId);
@@ -312,7 +331,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           notifications: [
             notify(
               `New booking request for ${venue.name} on ${formatDay(booking.startsAt)}.`,
-              "venue_operator",
+              "venueOperator",
               `/venue/bookings/${booking.id}`,
             ),
             ...s.notifications,
@@ -325,6 +344,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const booking = s.bookings.find((b) => b.id === bookingId);
         const venue = booking && s.venues.find((v) => v.id === booking.venueId);
         if (!booking || !venue) return { ok: false, code: "404", title: "Not found", reason: "" };
+        const permitted = allowed("booking.decide", { venueMemberIds: venue.memberIds });
+        if (!permitted.ok) return permitted;
         const check = canApprove(booking, s.bookings, userId, venue);
         if (!check.ok) return check;
         commit({
@@ -349,6 +370,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const booking = s.bookings.find((b) => b.id === bookingId);
         const venue = booking && s.venues.find((v) => v.id === booking.venueId);
         if (!booking || !venue) return { ok: false, code: "404", title: "Not found", reason: "" };
+        const permitted = allowed("booking.decide", { venueMemberIds: venue.memberIds });
+        if (!permitted.ok) return permitted;
         const check = canDecline(booking, reason, userId, venue);
         if (!check.ok) return check;
         commit({
@@ -370,6 +393,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const s = get();
         const booking = s.bookings.find((b) => b.id === bookingId);
         if (!booking) return { ok: false, code: "404", title: "Not found", reason: "" };
+        // Paying the deposit (BT6) has no matrix row of its own; it's part of the organiser's booking request (D-053).
+        const permitted = allowed("booking.request", { ownerId: booking.organiserId });
+        if (!permitted.ok) return permitted;
         const check = canConfirm(booking, userId);
         if (!check.ok) return check;
         const venue = s.venues.find((v) => v.id === booking.venueId)!;
@@ -379,7 +405,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           notifications: [
             notify(
               `Deposit received: the booking at ${venue.name} on ${formatDay(booking.startsAt)} is Confirmed.`,
-              "venue_operator",
+              "venueOperator",
               `/venue/bookings/${bookingId}`,
             ),
             ...s.notifications,
@@ -392,6 +418,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       createEventFromBooking(bookingId) {
         const s = get();
         const booking = s.bookings.find((b) => b.id === bookingId);
+        // With no booking there's nothing to own yet: role-level check only, then EX1 explains (journey 2 step 1).
+        const permitted = allowed("event.create", booking && { ownerId: booking.organiserId });
+        if (!permitted.ok) return permitted;
         const check = canCreateEvent(booking, s.events, userId);
         if (!check.ok || !booking) return check;
         const venue = s.venues.find((v) => v.id === booking.venueId)!;
@@ -416,6 +445,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const s = get();
         const event = s.events.find((e) => e.id === eventId);
         if (!event) return { ok: false, code: "404", title: "Not found", reason: "" };
+        const permitted = allowed("event.edit", { ownerId: event.organiserId });
+        if (!permitted.ok) return permitted;
         const next = { ...event, ...patch };
         if (patch.startsAt || patch.endsAt) {
           const booking = s.bookings.find((b) => b.id === event.bookingId)!;
@@ -427,6 +458,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       addTicketType(eventId, input) {
         const s = get();
+        const event = s.events.find((e) => e.id === eventId);
+        if (!event) return { ok: false, code: "404", title: "Not found", reason: "" };
+        const permitted = allowed("ticketType.configure", { ownerId: event.organiserId });
+        if (!permitted.ok) return permitted;
         const check = checkTicketType(input);
         if (!check.ok) return check;
         const id = newId("tt");
@@ -438,12 +473,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       removeTicketType(ticketTypeId) {
         const s = get();
+        const tt = s.ticketTypes.find((t) => t.id === ticketTypeId);
+        const event = tt && s.events.find((e) => e.id === tt.eventId);
+        if (!tt || !event) return { ok: false, code: "404", title: "Not found", reason: "" };
+        const permitted = allowed("ticketType.configure", { ownerId: event.organiserId });
+        if (!permitted.ok) return permitted;
         commit({ ...s, ticketTypes: s.ticketTypes.filter((t) => t.id !== ticketTypeId) });
+        return { ok: true, id: ticketTypeId };
       },
       publishEvent(eventId) {
         const s = get();
         const event = s.events.find((e) => e.id === eventId);
         if (!event) return { ok: false, code: "404", title: "Not found", reason: "" };
+        const permitted = allowed("event.publish", { ownerId: event.organiserId });
+        if (!permitted.ok) return permitted;
         const booking = s.bookings.find((b) => b.id === event.bookingId);
         const check = canPublish(event, booking, s.ticketTypes);
         if (!check.ok) return check;
@@ -458,6 +501,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       /* ------------------------------------------------------- Community */
       addPost(eventId, body, parentId) {
         const s = get();
+        const event = s.events.find((e) => e.id === eventId);
+        if (!event) return { ok: false, code: "404", title: "Not found", reason: "" };
+        const permitted = allowed("community.participate", {
+          ownerId: event.organiserId,
+          holdsTicket: holdsTicket(s, userId, eventId),
+        });
+        if (!permitted.ok) return permitted;
         if (!body.trim()) return { ok: false, code: "POST", title: "Write something first", reason: "Your post is empty." };
         const id = newId("p");
         commit({
@@ -468,11 +518,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       deletePost(postId) {
         const s = get();
+        const post = s.posts.find((p) => p.id === postId);
+        if (!post) return { ok: false, code: "404", title: "Not found", reason: "" };
+        const permitted = allowed("post.deleteOwn", { ownerId: post.authorId });
+        if (!permitted.ok) return permitted;
         // Deleting a post also removes its replies from view.
         commit({ ...s, posts: s.posts.filter((p) => p.id !== postId && p.parentId !== postId) });
+        return { ok: true, id: postId };
       },
       setAttendeeStatus(eventId, patch) {
         const s = get();
+        const event = s.events.find((e) => e.id === eventId);
+        if (!event) return { ok: false, code: "404", title: "Not found", reason: "" };
+        // Saying you're coming on your own is joining the community (FR 60).
+        const permitted = allowed("community.participate", {
+          ownerId: event.organiserId,
+          holdsTicket: holdsTicket(s, userId, eventId),
+        });
+        if (!permitted.ok) return permitted;
         const existing = s.attendeeStatus.find((a) => a.eventId === eventId && a.userId === userId);
         const next: AttendeeStatus = {
           eventId,
@@ -486,6 +549,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...s,
           attendeeStatus: [...s.attendeeStatus.filter((a) => !(a.eventId === eventId && a.userId === userId)), next],
         });
+        return { ok: true };
       },
     };
   }, []);

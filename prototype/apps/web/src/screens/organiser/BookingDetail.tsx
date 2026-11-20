@@ -85,7 +85,7 @@ export function BookingDetail() {
                 type="button"
                 className="btn btn-ink full"
                 onClick={() => {
-                  setRole("venue_operator");
+                  setRole("venueOperator");
                   navigate(`/venue/bookings/${booking.id}`);
                 }}
               >

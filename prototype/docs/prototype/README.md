@@ -18,7 +18,7 @@ Other commands:
 | --- | --- |
 | `corepack pnpm build` | Type-checks (`tsc --noEmit`) and builds to `dist/` |
 | `corepack pnpm exec playwright install chromium` | One-off browser download for the tests (about 125 MB) |
-| `corepack pnpm test:unit` | Vitest unit tests for the domain guards in `src/domain/rules.ts`, named after the state-table codes (D-052) |
+| `corepack pnpm test:unit` | Vitest unit tests for the domain guards in `src/domain/rules.ts`, named after the state-table codes (D-052), and the RBAC matrix in `src/domain/permissions.ts` (D-053) |
 | `corepack pnpm test:e2e` | 31 Playwright tests: the three journeys, the blocked rules, the analytics dashboards, and axe WCAG 2.1 AA scans at 360px and 1280px |
 
 If you'd rather type plain `pnpm`, run `corepack enable pnpm` once from an **administrator** terminal (DECISIONS D-001).
@@ -129,7 +129,7 @@ The history behind these dashboards is **synthetic and seeded** (D-045).
 - Rules run in the browser as a stand-in for the service layer and database constraints (D-007, D-008). Concurrency guarantees (NFR 13) can't be shown.
 
 **Not covered by the journeys:**
-- Sign-in, email verification and real RBAC: role switching is a view switch.
+- Sign-in and email verification. The role switcher stands in for "logging in as" each role. Permissions are modelled in `src/domain/permissions.ts` (the RBAC matrix, ADR 008) and every store action checks them before its rule, but the demo user holds all three roles and the pages are already gated by view, so a denial (`RBAC`) is shown by the unit tests rather than in a journey (D-053).
 - Recommendations (FR 43–FR 45).
 - Shortlisting and comparing venues (FR 17–FR 18).
 - Withdrawing, cancelling or expiring bookings (FR 23–FR 24).
@@ -165,10 +165,10 @@ The history behind these dashboards is **synthetic and seeded** (D-045).
 
 ```
 prototype/apps/web/
-  src/domain/    types.ts (entities, state names) · rules.ts (guards: BX1, BX2, EX1–EX3, TX1, TT3…) · format.ts · venues.ts
+  src/domain/    types.ts (entities, state names) · rules.ts (guards: BX1, BX2, EX1–EX3, TX1, TT3…) · permissions.ts (RBAC matrix, can()) · format.ts · venues.ts · *.test.ts (Vitest)
   src/data/      seed.ts (Dublin mock data)
   src/analytics/ history.ts (seeded synthetic history) · metrics.ts · forecast.ts · insights.ts · stats.ts
-  src/state/     store.tsx (in-memory store; actions call the guards)
+  src/state/     store.tsx (in-memory store; actions check can(), then the guards)
   src/components charts/Charts.tsx (SVG charts) · TopBar (role switcher) · Dialog (focus trap) · MapPanel · EventCard · TicketModal · BlockedNotice · …
   src/screens/   attendee/ · organiser/ · venue/ · analytics/ · HostLanding · NotFound
   src/styles/    tokens.css · base.css · explore.css (ported export) · screens.css · workspace.css · analytics.css
