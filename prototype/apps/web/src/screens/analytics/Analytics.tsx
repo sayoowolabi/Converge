@@ -81,6 +81,8 @@ function InsightsPanel({ insights, scopeNote }: { insights: Insight[]; scopeNote
         <ol className="insight-list">
           {insights.map((i) => (
             <li key={i.id} className={`insight insight-${i.kind}`} data-testid="insight">
+              {/* ADR 010: an insight is a suggestion shown alongside the figures it rests on (D-054). */}
+              <p className="insight-label">Suggestion · check the figures</p>
               <p className="insight-text">{i.text}</p>
               <details>
                 <summary>How this was worked out</summary>

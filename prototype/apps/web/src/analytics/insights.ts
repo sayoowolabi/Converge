@@ -3,6 +3,18 @@
  * statistical detection (segment comparisons, peaks, forecast flags) plus
  * template-based text (Reiter & Dale 2000). No external LLM (WN 5, NFR 12).
  *
+ * Relationship to the ADRs: ADR 010 originally specified SQL metrics →
+ * aggregated figures → an LLM API writing the insight text. ADR 013 (18 Nov
+ * 2026) supersedes it: insights come from statistical detection written up
+ * with template text, and no external LLM is used. This module follows ADR 013
+ * (DECISIONS D-044, D-054); in the real system it moves to the converge-ml
+ * batch jobs, which write to the insights table that Express serves.
+ * One consequence of ADR 010 is kept: an insight is a suggestion, shown
+ * alongside the figures it rests on (the "How this was worked out" evidence).
+ * ADR 013 allows an LLM only as an optional, feature-flagged extra elsewhere
+ * (e.g. summarising a long community thread); no insight depends on one, and
+ * none would ever receive attendee-level data.
+ *
  * Rules that keep claims honest:
  *  - every number in a sentence comes from the computation shown in `evidence`;
  *  - a comparison needs at least MIN_GROUP events in each group (FR 71);

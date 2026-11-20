@@ -144,7 +144,7 @@ The history behind these dashboards is **synthetic and seeded** (D-045).
 **Simplifications:**
 - Analytics history is synthetic, with planted patterns that the detectors rediscover (D-045).
 - The forecast is ml-design.md's pace baseline, not the gradient-boosted model (D-047).
-- Insights use statistics and templates; there's no LLM. **ADR 010 says otherwise**, which is flagged in D-044.
+- Insights use statistics and templates, with no LLM, as ADR 013 specifies (it supersedes ADR 010; D-044, D-054). They run in the browser rather than in the converge-ml batch service, and each one is labelled as a suggestion next to its figures.
 - The map is an illustration with fixed pin positions. Zoom only scales it.
 - Distances use a haversine from three fixed points (D-043).
 - Shared interests ignore profile privacy settings, which aren't modelled (**departs from FR 61**, D-041).
