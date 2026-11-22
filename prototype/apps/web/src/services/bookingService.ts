@@ -3,9 +3,19 @@
  * Stand-in for the Express bookings module (ADR 002, D-056).
  */
 import { formatDay } from "../domain/format";
-import { canApprove, canConfirm, canDecline, canRequestBooking } from "../domain/rules";
+import { canApprove, canConfirm, canDecline, canRequestBooking, clashingBookings } from "../domain/rules";
 import type { Booking, BookingStatus, Db } from "../domain/types";
-import { authorise, notFound, notification, realEnv, success, type Actor, type ServiceEnv, type ServiceResult } from "./common";
+import {
+  authorise,
+  notFound,
+  notification,
+  realEnv,
+  success,
+  type Actor,
+  type Failure,
+  type ServiceEnv,
+  type ServiceResult,
+} from "./common";
 
 export interface BookingRequest {
   venueId: string;
@@ -18,6 +28,46 @@ export interface BookingRequest {
 
 function withStatus(b: Booking, status: BookingStatus, by: string, env: ServiceEnv, note?: string): Booking {
   return { ...b, status, history: [...b.history, { status, at: env.demoStamp(), by, note }] };
+}
+
+/**
+ * ADR 006: the approval write, checked the way the database will check it.
+ * Stands in for a conditional UPDATE under an exclusion constraint:
+ *
+ *   ALTER TABLE bookings.bookings ADD CONSTRAINT bookings_no_overlap
+ *     EXCLUDE USING gist (venue_id WITH =, tstzrange(starts_at, ends_at) WITH &&)
+ *     WHERE (status IN ('approved', 'confirmed'));      -- needs btree_gist
+ *
+ *   UPDATE bookings.bookings SET status = 'approved'
+ *    WHERE id = $1 AND status = 'pending'
+ *   RETURNING id;   -- no row → BX6; exclusion_violation (23P01) → BX2
+ *
+ * It checks the table as it is at the moment of approval, not as the
+ * operator saw it, so two approvals of overlapping requests can't both
+ * succeed. Ranges are half-open, as tstzrange is: back-to-back bookings don't
+ * clash. canApprove runs first only to give a clear message.
+ */
+export function approveRow(
+  bookings: Booking[],
+  bookingId: string,
+  by: string,
+  env: ServiceEnv,
+): { ok: true; bookings: Booking[] } | Failure {
+  const row = bookings.find((b) => b.id === bookingId && b.status === "Pending");
+  if (!row) {
+    return { ok: false, code: "BX6", title: "Already decided", reason: "This request is no longer Pending." };
+  }
+  const approved = withStatus(row, "Approved", by, env);
+  if (clashingBookings(approved, bookings).length > 0) {
+    return {
+      ok: false,
+      code: "BX2",
+      title: "Clashes with another booking",
+      reason:
+        "This time overlaps a booking you've already approved. Two approved or confirmed bookings can't overlap at one venue.",
+    };
+  }
+  return { ok: true, bookings: bookings.map((b) => (b.id === bookingId ? approved : b)) };
 }
 
 /** POST /bookings: BT1 Request. */
@@ -64,7 +114,7 @@ export function requestBooking(db: Db, actor: Actor, input: BookingRequest, env:
   );
 }
 
-/** POST /bookings/:id/approve: BT2 Approve. BX2 is checked at the moment of approval. */
+/** POST /bookings/:id/approve: BT2 Approve. BX2 is enforced at the moment of approval by approveRow (ADR 006). */
 export function approveBooking(db: Db, actor: Actor, input: { bookingId: string }, env: ServiceEnv = realEnv): ServiceResult {
   const booking = db.bookings.find((b) => b.id === input.bookingId);
   const venue = booking && db.venues.find((v) => v.id === booking.venueId);
@@ -73,10 +123,12 @@ export function approveBooking(db: Db, actor: Actor, input: { bookingId: string 
   if (!permitted.ok) return permitted;
   const check = canApprove(booking, db.bookings, actor.userId, venue);
   if (!check.ok) return check;
+  const write = approveRow(db.bookings, booking.id, actor.userId, env);
+  if (!write.ok) return write;
   return success(
     {
       ...db,
-      bookings: db.bookings.map((b) => (b.id === booking.id ? withStatus(b, "Approved", actor.userId, env) : b)),
+      bookings: write.bookings,
       notifications:
         booking.organiserId === actor.userId
           ? [
