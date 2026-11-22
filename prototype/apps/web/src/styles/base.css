@@ -10,7 +10,9 @@ html {
 }
 body {
   margin: 0;
-  min-width: 360px; /* NFR 20 lower bound */
+  /* WCAG 1.4.10 reflow width, below NFR 20's 360px so a classic 15px
+     scrollbar at a 360px viewport doesn't cause horizontal scroll (D-058). */
+  min-width: 320px;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-ui);
