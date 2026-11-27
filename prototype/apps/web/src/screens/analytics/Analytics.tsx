@@ -406,7 +406,7 @@ export function VenueAnalytics() {
       peak,
       insights: venueInsights(scope.events, scope.bookings, scope.openDates, venueIds.length),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // venueKey stands in for the venueIds array, so a new array with the same ids doesn't recompute.
   }, [history, period.start, period.end, venueKey]);
 
   const { kpis, prevKpis } = view;

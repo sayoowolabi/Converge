@@ -29,8 +29,7 @@ export function EventPage() {
   // FR 42: record the view from the first screen that shows an event.
   useEffect(() => {
     if (eventId && view) logInteraction("view", { eventId });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eventId]);
+  }, [eventId]); // once per event opened, not on every re-render
 
   if (!view || view.event.status === "Draft") return <NotFound what="event" />;
   const { event, venue, stop, organiser, ticketTypes, going, fromCents } = view;

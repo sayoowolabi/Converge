@@ -146,8 +146,7 @@ export function TopBar() {
     setMobileOpen(false);
     profile.setOpen(false);
     bell.setOpen(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
+  }, [location.pathname]); // only on navigation, not when the setters change
 
   return (
     <header className="topbar">

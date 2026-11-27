@@ -123,8 +123,9 @@ export function reserveTickets(db: Db, actor: Actor, input: ReserveInput, env: S
  * test-mode webhook, processed exactly once, NFR 14). ET5: the event becomes
  * Sold Out when nothing is left. ADR 006 orders this as reserve first, confirm
  * on payment: `UPDATE ticketing.orders SET status = 'paid' WHERE id = $1 AND
- * status = 'reserved' AND hold_expires_at > now()`, where no row means TT3. A TT3 refusal is returned as is; the caller
- * releases the expired hold with releaseOrder, as the hold-expiry job would.
+ * status = 'reserved' AND hold_expires_at > now()`, where no row means TT3.
+ * A TT3 refusal is returned as is; the caller releases the expired hold with
+ * releaseOrder, as the hold-expiry job would.
  */
 export function payOrder(db: Db, actor: Actor, input: { orderId: string }, env: ServiceEnv = realEnv): ServiceResult {
   const { orderId } = input;

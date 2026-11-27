@@ -38,8 +38,7 @@ export function VenuePage() {
 
   useEffect(() => {
     if (venueId) logInteraction("venue_view", { venueId });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [venueId]);
+  }, [venueId]); // once per venue opened, not on every re-render
 
   if (!venue || !venue.listed) return <NotFound what="venue" />;
   const stop = db.stops.find((s) => s.id === venue.nearestStopId)!;

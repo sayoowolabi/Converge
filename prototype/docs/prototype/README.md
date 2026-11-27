@@ -18,8 +18,10 @@ Other commands:
 | --- | --- |
 | `corepack pnpm build` | Type-checks (`tsc --noEmit`) and builds to `dist/` |
 | `corepack pnpm exec playwright install chromium` | One-off browser download for the tests (about 125 MB) |
-| `corepack pnpm test:unit` | Vitest unit tests for the domain guards in `src/domain/rules.ts`, named after the state-table codes (D-052), and the RBAC matrix in `src/domain/permissions.ts` (D-053) |
+| `corepack pnpm test:unit` | 244 Vitest unit tests: the domain guards in `src/domain/rules.ts`, named after the state-table codes (D-052), the RBAC matrix in `src/domain/permissions.ts` (D-053), and the service layer and ADR 006 mechanisms in `src/services/` (D-056, D-057) |
 | `corepack pnpm test:e2e` | 31 Playwright tests: the three journeys, the blocked rules, the analytics dashboards, and axe WCAG 2.1 AA scans at 360px and 1280px |
+
+If the end-to-end tests time out on a slower machine, run them one at a time with `corepack pnpm test:e2e --workers=1` (about 8 minutes). In parallel, each worker starts its own Chromium against one Vite dev server, and the axe scans add load.
 
 If you'd rather type plain `pnpm`, run `corepack enable pnpm` once from an **administrator** terminal (DECISIONS D-001).
 
@@ -174,7 +176,7 @@ The prototype is a front-end stand-in for the architecture in the ADR record (AD
 **Testing:**
 - Playwright tests cover each journey and the blocked rules through the UI. They don't cover every transition in the state tables (NFR 28, D-021).
 - Vitest unit tests cover every guard in `src/domain/rules.ts`, with fixed timestamps, including the ADR 006 edge cases (touching bookings, the last ticket, a hold ending exactly now) (D-052).
-- Tests run on Chromium only. 
+- Tests run on Chromium only.
 
 **Data:**
 - The four export venues are real places, but they aren't bookable in the demo (D-027).
