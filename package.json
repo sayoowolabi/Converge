@@ -1,0 +1,11 @@
+{
+  "name": "converge",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.3",
+  "scripts": {
+    "dev:api": "pnpm --filter @converge/api dev",
+    "dev:web": "pnpm --filter @converge/web-app dev",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
