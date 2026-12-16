@@ -6,3 +6,6 @@
 - the Drizzle schema kept in apps/api, so the clients can't import database code (ADR 011)
 - the prototype frozen in prototype/ as its own pnpm root, with reused code copied across
 - the API bundled for its Docker image
+
+#### 16th December 
+- The project will use Postgres 17 instead of 16 to align with Supabase which now uses 17
