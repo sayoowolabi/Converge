@@ -27,3 +27,25 @@
 - Tested the deleted_status_matches check in local Postgres inside a rolled-back transaction: valid rows accepted, a deleted status without deleted_at rejected.
 - Reviewed the output of drizzle-kit export --sql.
 - pnpm typecheck passes for shared and api. Web fails at App.tsx line 3 because of the earlier bookingStatuses rename.
+
+## 2026-12-21: venues location check and schema name
+
+**Asked:** Add a check that a published venue has a location, and fix the schema name.
+
+**Changed:**
+- apps/api/src/db/schema/venues.ts: added the published_has_location check and renamed the Postgres schema from venuesSchema to venues to match drizzle.config.ts. Sayo had written the rest of the table at that point, including the archived_status_matches check.
+
+**Checked:**
+- pnpm typecheck passes for shared, api and web.
+- Ran the exported SQL in local Postgres inside a rolled-back transaction. Both checks accepted valid rows and rejected invalid ones.
+- Found that drizzle-kit export quotes geography(Point, 4326), which Postgres rejects. The quotes were removed for the test and need removing from the generated migration before it is applied.
+
+## 2026-12-21: venues schema (Claude on the web)
+
+**Asked:** A plan to finish issue 3, how to check and apply a migration, and reviews of the venues and venue_members tables.
+
+**Changed:**
+- apps/api/src/db/schema/venues.ts: Sayo wrote the venues table and revised it after AI review. The AI wrote the GiST index, the location_source_matches check and the first version of venue_members, using the columns in Sayo's ERD.
+- docs/DECISIONS.md: 21st December entries, drafted by AI and edited by Sayo.
+
+**Checked:** pnpm typecheck passes. The venues migration has not been generated or run yet.
