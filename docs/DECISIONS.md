@@ -36,6 +36,34 @@ Decisions on the venues schema (apps/api/src/db/schema/venues.ts):
 - I changed the venue member role name to venueMemberRole which is different from the ERD, but more descriptive. I have to update the ERD to match the new name.
 - The database should be what keeps data valid, and not only for concurrency (ADR 006). I think that leaving the issue of making sure that every venue has an owner shouldn't be to the service to uphold my design choice. A check constraint or foreign key can't express that rule, so before venue staff can be removed I need to deicide how the database should enforce that every venue has an owner. The options are a constraint trigger or locking the venue row when an owner is removed, or both. Two owners removing each other at once could leave a venue with none. This decision will be made at a later date, and most likely in issue 4.
 
+#### 24th December
+Decisions on the venue facilities, packages and availability tables (apps/api/src/db/schema/venues.ts):
+
+- Correctness in all aspects is upheld by the database, not only concurrency. Where a CHECK can't express a rule because it reads another table, it will be a trigger with row locking. The service still checks first, but only to return a clear 422 or 409.
+- deposit_cents must be above 0. A booking only becomes Confirmed once the deposit is paid (BT6), so a zero deposit package would leave bookings stuck at Approved.
+- A revenue share package stores no price. price_cents is null for revenue share, so it can't show as free in search, and revenue_share_pct is only set for revenue share.
+- facilities.id is a smallint, not a uuid. Facilities are a short curated list, the ids are public anyway, and it keeps venue_facilities rows small.
+- revenue_share_pct is numeric(5,2). A percentage isn't money, so the integer cents rule doesn't apply.
+- is_active on packages defaults to true, because a Draft venue already hides its packages.
+- currency is checked to be EUR, since it is the only currency.
+- The unique constraint on (venue_id, name) also serves lookups of a venue's packages, so there is no separate venue_id index. venue_facilities.facility_id has its own index.
+- An availability row is a window when the venue can be booked, and a booking must fit inside one window. Touching windows are blocked as well as overlapping ones, so free time is always stored as one window.
+- Inclusions are the list of what the organiser gets for the package price (FR 11). They differ from venue_facilities: facilities are what the venue has, inclusions are what a package covers.
+- Eircode format check left out for now.
+- The capacity triggers (max_guests no more than venue capacity) are deferred to a later migration. They must be in place before any route can create packages or change venue capacity.
+
+Left for later:
+- Create 0003_venue_availability_exclusions with the two exclusion constraints, run db:migrate (0002 is not applied yet), then test in psql: overlapping windows, touching windows, a revenue share package with a price, a zero deposit.
+- Capacity triggers on venue_packages and venues with FOR SHARE locking. Open question: does a package use the larger of standing and seated capacity, or should it say which layout it uses? If package rows exist by then, check for violations first, because CREATE TRIGGER doesn't check existing rows.
+- Bookings: a booking must fit inside one availability window (trigger plus FOR SHARE on the window). The deposit must be checked against the booking total for per person and minimum spend packages. Bookings must copy the agreed price, deposit and currency, so a later package edit doesn't change them.
+- Every venue has an owner (open since 21st December).
+- Move the Ireland box into shared so the create venue Zod schema checks the same numbers. createVenueSchema only has name and capacity so far.
+- Use packageInclusionsSchema in the create package request schema.
+- Confirm what a cancellation cutoff of 0 or null means against the BX codes. The comment on cutoff_hours_non_negative assumes 0 means "can cancel until the start".
+- Decide how facilities are added (seeded by an admin or added by operators) and write the seed.
+- Revenue share amounts in cents need one rounding rule in the service. Search must sort price NULLS LAST and include status = 'published' to use the partial GiST index.
+- Update the ERD: venue_availability.available, smallint facility ids, nullable price_cents and revenue_share_pct, numeric revenue_share_pct, contact_email as citext, and the new checks.
+
 # Decions suggested by AI
 #### 17th December
 From the review of the accounts schema:
@@ -65,3 +93,19 @@ From the review of the venues schema:
 - The foreign keys in venue_members use ON DELETE RESTRICT. Cascade would delete the record of who owned a venue. Accepted.
 - Added an index on venue_members.user_id, because the primary key starts with venue_id and doesn't help find all the venues a user manages. Accepted.
 - Note for migrations: Drizzle puts quotes around geography(Point, 4326), which Postgres rejects. The quotes have to be removed from the generated SQL before it is applied.
+
+#### 24th December
+From the review of the venues schema and the new tables:
+
+- The bounding box of Ireland is hardcoded in the location_within_ireland check, because a CHECK can't read from a table. Accepted.
+- The check compares ST_X and ST_Y against the box instead of ST_Intersects with a geography envelope, because geography box edges curve (about 4 km at the northern edge) and wouldn't match a Zod check. Accepted. In a search, ST_Intersects can use the GiST index and ST_X/ST_Y can't, but a CHECK only looks at the row being saved. Venue search will use ST_DWithin, not the ST_X/ST_Y pattern.
+- Inclusions stored as jsonb, a list of { label } objects checked by packageInclusionsSchema in shared. Objects rather than strings, so fields can be added later without rewriting rows. No quantity field, because inclusions don't share a unit. Accepted.
+- inclusions_is_array check as a backstop, since Zod only checks API requests. Accepted.
+- facilities.name is citext so names can't differ only by case. Accepted.
+- venue_facilities has a primary key on (venue_id, facility_id) and quantity must be at least 1. Accepted.
+- venue_packages checks: pricing fields match the pricing model, price above 0, percentage above 0 and up to 100, guest limits valid, and deposit no more than the price for flat fees. Accepted.
+- venue_availability ranges must be bounded and use [) brackets, so back-to-back windows touch without overlapping. Accepted.
+- The overlap and adjacency exclusion constraints go in a custom migration, because Drizzle can't express EXCLUDE. Accepted.
+- cutoff_hours_positive renamed to cutoff_hours_non_negative, since it allows 0. Accepted.
+- slug_format check (lowercase letters, digits and single hyphens), so the unique constraint can't be dodged by case. Accepted.
+- contact_email changed to citext to match accounts.users.email. Accepted.
