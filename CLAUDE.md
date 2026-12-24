@@ -16,6 +16,7 @@ Sayo owns this project and is assessed on understanding every line of it. Teach 
 - Don't open `.env`. Use `.env.example` to see which settings exist.
 - If a request conflicts with an ADR, a state table or this file, stop and say so. Don't quietly pick one.
 - If you're unsure what Sayo wants, ask one question before doing anything.
+- Check decisions and suggestions against the requirements in REQUIREMENTS.md
 - After a session where you wrote or changed code, draft an entry for `docs/AI_LOG.md` (date, what was asked, files changed, how it was checked) and show it to Sayo. Only save it if asked. This is required by ADR 012.
 
 ## Stack
@@ -35,7 +36,7 @@ Sayo owns this project and is assessed on understanding every line of it. Teach 
 apps/api/         Express API. Schema in src/db/schema/, migrations in drizzle/
 apps/web/         React web app
 packages/shared/  Status lists and Zod schemas used by both apps. No database or React code
-docs/             DECISIONS.md and AI_LOG.md for the real build
+docs/             DECISIONS.md, AI_LOG.md and REQUIREMENTS.md for the real build
 prototype/        Frozen interim prototype with its own pnpm root. Read only
 ```
 
