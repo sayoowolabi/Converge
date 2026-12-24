@@ -1,0 +1,926 @@
+{
+  "id": "00689f10-a3f8-44a4-b480-ca74485951dc",
+  "prevId": "d2670154-5f88-4aed-ab71-1710212f1d08",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "accounts.user_roles": {
+      "name": "user_roles",
+      "schema": "accounts",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "app_role",
+          "typeSchema": "accounts",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted_at": {
+          "name": "granted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_roles_user_id_users_id_fk": {
+          "name": "user_roles_user_id_users_id_fk",
+          "tableFrom": "user_roles",
+          "tableTo": "users",
+          "schemaTo": "accounts",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_roles_user_id_role_pk": {
+          "name": "user_roles_user_id_role_pk",
+          "columns": [
+            "user_id",
+            "role"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "accounts.users": {
+      "name": "users",
+      "schema": "accounts",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "citext",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "full_name": {
+          "name": "full_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "avatar_url": {
+          "name": "avatar_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bio": {
+          "name": "bio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "user_status",
+          "typeSchema": "accounts",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "personalisation_enabled": {
+          "name": "personalisation_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "deleted_status_matches": {
+          "name": "deleted_status_matches",
+          "value": "(\"accounts\".\"users\".\"status\" = 'deleted') = (\"accounts\".\"users\".\"deleted_at\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "venues.facilities": {
+      "name": "facilities",
+      "schema": "venues",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "facilities_id_seq",
+            "schema": "venues",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "32767",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "name": {
+          "name": "name",
+          "type": "citext",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grouping": {
+          "name": "grouping",
+          "type": "facility_grouping",
+          "typeSchema": "venues",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "facilities_name_unique": {
+          "name": "facilities_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "venues.venue_availability": {
+      "name": "venue_availability",
+      "schema": "venues",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "venue_id": {
+          "name": "venue_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "available": {
+          "name": "available",
+          "type": "tstzrange",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "venue_availability_venue_id_venues_id_fk": {
+          "name": "venue_availability_venue_id_venues_id_fk",
+          "tableFrom": "venue_availability",
+          "tableTo": "venues",
+          "schemaTo": "venues",
+          "columnsFrom": [
+            "venue_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "available_is_bounded_half_open": {
+          "name": "available_is_bounded_half_open",
+          "value": "NOT isempty(\"venues\".\"venue_availability\".\"available\") AND NOT lower_inf(\"venues\".\"venue_availability\".\"available\") AND NOT upper_inf(\"venues\".\"venue_availability\".\"available\") AND lower_inc(\"venues\".\"venue_availability\".\"available\") AND NOT upper_inc(\"venues\".\"venue_availability\".\"available\")"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "venues.venue_facilities": {
+      "name": "venue_facilities",
+      "schema": "venues",
+      "columns": {
+        "venue_id": {
+          "name": "venue_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "facility_id": {
+          "name": "facility_id",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "venue_facilities_facility_id_idx": {
+          "name": "venue_facilities_facility_id_idx",
+          "columns": [
+            {
+              "expression": "facility_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "venue_facilities_venue_id_venues_id_fk": {
+          "name": "venue_facilities_venue_id_venues_id_fk",
+          "tableFrom": "venue_facilities",
+          "tableTo": "venues",
+          "schemaTo": "venues",
+          "columnsFrom": [
+            "venue_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "venue_facilities_facility_id_facilities_id_fk": {
+          "name": "venue_facilities_facility_id_facilities_id_fk",
+          "tableFrom": "venue_facilities",
+          "tableTo": "facilities",
+          "schemaTo": "venues",
+          "columnsFrom": [
+            "facility_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "venue_facilities_venue_id_facility_id_pk": {
+          "name": "venue_facilities_venue_id_facility_id_pk",
+          "columns": [
+            "venue_id",
+            "facility_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "quantity_positive": {
+          "name": "quantity_positive",
+          "value": "\"venues\".\"venue_facilities\".\"quantity\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "venues.venue_members": {
+      "name": "venue_members",
+      "schema": "venues",
+      "columns": {
+        "venue_id": {
+          "name": "venue_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "member_role",
+          "typeSchema": "venues",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_by": {
+          "name": "added_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "venue_members_user_id_idx": {
+          "name": "venue_members_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "venue_members_venue_id_venues_id_fk": {
+          "name": "venue_members_venue_id_venues_id_fk",
+          "tableFrom": "venue_members",
+          "tableTo": "venues",
+          "schemaTo": "venues",
+          "columnsFrom": [
+            "venue_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "venue_members_user_id_users_id_fk": {
+          "name": "venue_members_user_id_users_id_fk",
+          "tableFrom": "venue_members",
+          "tableTo": "users",
+          "schemaTo": "accounts",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "venue_members_added_by_users_id_fk": {
+          "name": "venue_members_added_by_users_id_fk",
+          "tableFrom": "venue_members",
+          "tableTo": "users",
+          "schemaTo": "accounts",
+          "columnsFrom": [
+            "added_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "venue_members_venue_id_user_id_pk": {
+          "name": "venue_members_venue_id_user_id_pk",
+          "columns": [
+            "venue_id",
+            "user_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "venues.venue_packages": {
+      "name": "venue_packages",
+      "schema": "venues",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "venue_id": {
+          "name": "venue_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pricing_model": {
+          "name": "pricing_model",
+          "type": "pricing_model",
+          "typeSchema": "venues",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "price_cents": {
+          "name": "price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revenue_share_pct": {
+          "name": "revenue_share_pct",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deposit_cents": {
+          "name": "deposit_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "min_guests": {
+          "name": "min_guests",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_guests": {
+          "name": "max_guests",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inclusions": {
+          "name": "inclusions",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'EUR'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "venue_packages_venue_id_venues_id_fk": {
+          "name": "venue_packages_venue_id_venues_id_fk",
+          "tableFrom": "venue_packages",
+          "tableTo": "venues",
+          "schemaTo": "venues",
+          "columnsFrom": [
+            "venue_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "venue_packages_venue_id_name_key": {
+          "name": "venue_packages_venue_id_name_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "venue_id",
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "pricing_model_fields_match": {
+          "name": "pricing_model_fields_match",
+          "value": "(\"venues\".\"venue_packages\".\"pricing_model\" = 'revenue_share') = (\"venues\".\"venue_packages\".\"price_cents\" IS NULL) AND (\"venues\".\"venue_packages\".\"pricing_model\" = 'revenue_share') = (\"venues\".\"venue_packages\".\"revenue_share_pct\" IS NOT NULL)"
+        },
+        "price_positive": {
+          "name": "price_positive",
+          "value": "\"venues\".\"venue_packages\".\"price_cents\" IS NULL OR \"venues\".\"venue_packages\".\"price_cents\" > 0"
+        },
+        "revenue_share_pct_range": {
+          "name": "revenue_share_pct_range",
+          "value": "\"venues\".\"venue_packages\".\"revenue_share_pct\" IS NULL OR (\"venues\".\"venue_packages\".\"revenue_share_pct\" > 0 AND \"venues\".\"venue_packages\".\"revenue_share_pct\" <= 100)"
+        },
+        "deposit_positive": {
+          "name": "deposit_positive",
+          "value": "\"venues\".\"venue_packages\".\"deposit_cents\" > 0"
+        },
+        "deposit_within_flat_fee": {
+          "name": "deposit_within_flat_fee",
+          "value": "\"venues\".\"venue_packages\".\"pricing_model\" <> 'flat_fee' OR \"venues\".\"venue_packages\".\"deposit_cents\" <= \"venues\".\"venue_packages\".\"price_cents\""
+        },
+        "guest_limits_valid": {
+          "name": "guest_limits_valid",
+          "value": "\"venues\".\"venue_packages\".\"min_guests\" >= 1 AND \"venues\".\"venue_packages\".\"max_guests\" >= \"venues\".\"venue_packages\".\"min_guests\""
+        },
+        "currency_is_eur": {
+          "name": "currency_is_eur",
+          "value": "\"venues\".\"venue_packages\".\"currency\" = 'EUR'"
+        },
+        "inclusions_is_array": {
+          "name": "inclusions_is_array",
+          "value": "jsonb_typeof(\"venues\".\"venue_packages\".\"inclusions\") = 'array'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "venues.venues": {
+      "name": "venues",
+      "schema": "venues",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address_line1": {
+          "name": "address_line1",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address_line2": {
+          "name": "address_line2",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "city": {
+          "name": "city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "county": {
+          "name": "county",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "eircode": {
+          "name": "eircode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location": {
+          "name": "location",
+          "type": "geography(Point, 4326)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location_source": {
+          "name": "location_source",
+          "type": "location_source",
+          "typeSchema": "venues",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "capacity_standing": {
+          "name": "capacity_standing",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capacity_seated": {
+          "name": "capacity_seated",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cancellation_cutoff_hours": {
+          "name": "cancellation_cutoff_hours",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contact_email": {
+          "name": "contact_email",
+          "type": "citext",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contact_phone": {
+          "name": "contact_phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "listing_status",
+          "typeSchema": "venues",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "venues_location_gist": {
+          "name": "venues_location_gist",
+          "columns": [
+            {
+              "expression": "location",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"venues\".\"venues\".\"status\" = 'published'",
+          "concurrently": false,
+          "method": "gist",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "venues_slug_unique": {
+          "name": "venues_slug_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "slug"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "archived_status_matches": {
+          "name": "archived_status_matches",
+          "value": "(\"venues\".\"venues\".\"status\" = 'archived') = (\"venues\".\"venues\".\"archived_at\" IS NOT NULL)"
+        },
+        "published_has_location": {
+          "name": "published_has_location",
+          "value": "\"venues\".\"venues\".\"status\" <> 'published' OR \"venues\".\"venues\".\"location\" IS NOT NULL"
+        },
+        "valid_capacity": {
+          "name": "valid_capacity",
+          "value": "(\"venues\".\"venues\".\"capacity_standing\" >= 0 AND \"venues\".\"venues\".\"capacity_seated\" >= 0) AND (\"venues\".\"venues\".\"capacity_standing\" > 0 OR \"venues\".\"venues\".\"capacity_seated\" > 0)"
+        },
+        "location_source_matches": {
+          "name": "location_source_matches",
+          "value": "(\"venues\".\"venues\".\"location\" IS NULL) = (\"venues\".\"venues\".\"location_source\" IS NULL)"
+        },
+        "location_within_ireland": {
+          "name": "location_within_ireland",
+          "value": "(\"venues\".\"venues\".\"location\" IS NULL) OR (ST_X(\"venues\".\"venues\".\"location\"::geometry) BETWEEN -10.7 AND -5.4 AND ST_Y(\"venues\".\"venues\".\"location\"::geometry) BETWEEN 51.3 AND 55.5)"
+        },
+        "cutoff_hours_non_negative": {
+          "name": "cutoff_hours_non_negative",
+          "value": "\"venues\".\"venues\".\"cancellation_cutoff_hours\" IS NULL OR \"venues\".\"venues\".\"cancellation_cutoff_hours\" >= 0"
+        },
+        "slug_format": {
+          "name": "slug_format",
+          "value": "\"venues\".\"venues\".\"slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "accounts.app_role": {
+      "name": "app_role",
+      "schema": "accounts",
+      "values": [
+        "attendee",
+        "organiser",
+        "venue_operator",
+        "admin"
+      ]
+    },
+    "accounts.user_status": {
+      "name": "user_status",
+      "schema": "accounts",
+      "values": [
+        "active",
+        "suspended",
+        "deleted"
+      ]
+    },
+    "venues.facility_grouping": {
+      "name": "facility_grouping",
+      "schema": "venues",
+      "values": [
+        "av",
+        "seating",
+        "catering",
+        "access"
+      ]
+    },
+    "venues.listing_status": {
+      "name": "listing_status",
+      "schema": "venues",
+      "values": [
+        "draft",
+        "published",
+        "archived"
+      ]
+    },
+    "venues.location_source": {
+      "name": "location_source",
+      "schema": "venues",
+      "values": [
+        "geocoded_eircode",
+        "geocoded_address",
+        "pin_dropped"
+      ]
+    },
+    "venues.pricing_model": {
+      "name": "pricing_model",
+      "schema": "venues",
+      "values": [
+        "flat_fee",
+        "per_person",
+        "minimum_spend",
+        "revenue_share"
+      ]
+    },
+    "venues.member_role": {
+      "name": "member_role",
+      "schema": "venues",
+      "values": [
+        "owner",
+        "manager",
+        "staff"
+      ]
+    }
+  },
+  "schemas": {
+    "accounts": "accounts",
+    "venues": "venues"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

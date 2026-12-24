@@ -30,6 +30,10 @@ export type AppRole = (typeof appRoles)[number];
 export const userStatuses = ["active", "suspended", "deleted"] as const;
 export type UserStatus = (typeof userStatuses)[number];
 
+// Pricing models for venues to indicate how they charge for their services
+export const pricingModels = ["flat_fee", "per_person", "minimum_spend", "revenue_share"] as const;
+export type PricingModel = (typeof pricingModels)[number];
+
 // Zod Schemas
 
 // Zod schema for creating a venue, ensuring that the name is a non-empty string and capacityStanding is a positive integer.
@@ -38,3 +42,12 @@ export const createVenueSchema = z.object({
   capacityStanding: z.number().int().positive(),
 });
 export type CreateVenueInput = z.infer<typeof createVenueSchema>;
+
+// What the organiser gets for the package price (FR 11). Free text, because inclusions mix
+// facilities, room time, staff and catering, which don't share a unit
+export const packageInclusionSchema = z.strictObject({
+  label: z.string().trim().min(1).max(100),
+});
+
+export const packageInclusionsSchema = z.array(packageInclusionSchema).max(30);
+export type PackageInclusions = z.infer<typeof packageInclusionsSchema>;
