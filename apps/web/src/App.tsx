@@ -1,6 +1,6 @@
 import { bookingStatuses, type BookingStatus } from "@converge/shared";
 
-const exampleStatus: BookingStatus = "Rejected";
+const exampleStatus: BookingStatus = "rejected";
 
 export default function App() {
   return (

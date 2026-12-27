@@ -4,7 +4,7 @@ import { createVenueSchema, type BookingStatus } from "@converge/shared";
 const app = express();
 app.use(express.json());
 
-const exampleStatus: BookingStatus = "Rejected";
+const exampleStatus: BookingStatus = "rejected";
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true, exampleStatus });

@@ -11,6 +11,8 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d --wait",
-    "db:psql": "docker compose exec db psql -U converge -d converge"
+    "db:psql": "docker compose exec db psql -U converge -d converge",
+    "db:generate": "pnpm --filter @converge/api db:generate",
+    "db:migrate": "pnpm --filter @converge/api db:migrate"
   }
 }
