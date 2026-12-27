@@ -70,3 +70,15 @@
 - pnpm typecheck passes for shared, api and web after each step.
 - Reviewed the generated 0002_venues.sql against the schema: all checks, keys and indexes present, numbers in checks written directly into the SQL, geography column not quoted.
 - Not applied or tested in Postgres yet. The exclusion constraints migration has not been created.
+
+## 2026-12-27: venue availability exclusion constraints (Claude on the web)
+
+**Asked:** What to do next in 30 minutes, how exclusion constraints work, a review of my migration, how to test it, and drafts of this entry, the commit message and the PR description.
+
+**Changed:**
+- apps/api/drizzle/0003_venue_availability_exclusions.sql: Sayo wrote both constraints after the AI explained the syntax with a different table. The AI review found a wrong column name, spelling mistakes and a WHERE clause that wasn't needed. Sayo fixed them.
+- docs/AI_LOG.md: this entry, drafted by AI.
+
+**Checked:**
+- The AI ran migrations 0000 to 0002 and its own version of the two constraints in a temporary Postgres 16 database. The three window tests and two package tests gave the expected results.
+- Sayo applied 0002 and 0003 to local Postgres 17 and ran the same tests in psql, using test inserts written by the AI. Overlapping windows, touching windows, a revenue share package with a price and a zero deposit were rejected. A window with a gap before it was accepted.
